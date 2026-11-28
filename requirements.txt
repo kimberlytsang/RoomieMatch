@@ -2,5 +2,7 @@ Django>=5.1,<5.3
 psycopg[binary]>=3.2
 django-environ>=0.11
 Pillow>=13.0.0,<14
+gunicorn>=27.0.1,<28
+whitenoise>=6.12.0,<7
 pytest>=8.0
 pytest-django>=4.8
