@@ -66,6 +66,29 @@
     </div>
   </form>
 
+  <section class="roommate-suggestions">
+    <details
+      class="roommate-suggestions-details"
+      id="suggested-roommates"
+      data-suggestions-url="{% url 'roommate-list' %}?suggestions_fragment=1"
+      data-loaded="{% if suggestions_expanded %}true{% else %}false{% endif %}"
+      {% if suggestions_expanded %}open{% endif %}
+    >
+      <summary class="roommate-suggestions-toggle" aria-controls="suggested-roommates-content">
+        Suggested Roommates
+      </summary>
+      <div class="roommate-suggestions-content" id="suggested-roommates-content" aria-live="polite">
+        {% if suggestions_expanded %}
+          {% include "profiles/_suggested_roommates.html" %}
+        {% else %}
+          <noscript>
+            <p><a href="{% url 'roommate-list' %}?show_suggestions=1">Load suggested roommates</a></p>
+          </noscript>
+        {% endif %}
+      </div>
+    </details>
+  </section>
+
   <section aria-labelledby="roommates-title">
     <div class="roommates-section-heading">
       <h2 id="roommates-title">Roommates</h2>
@@ -79,25 +102,7 @@
     {% if roommates %}
       <div class="roommate-grid">
         {% for roommate in roommates %}
-          <article class="roommate-card">
-            {% if roommate.profile_picture %}
-              <img class="roommate-avatar roommate-avatar-image" src="{% url 'profile-photo' roommate.user_id %}" alt="{{ roommate.display_name }}'s profile photo">
-            {% else %}
-              <div class="roommate-avatar" aria-hidden="true">{{ roommate.display_name|first|upper }}</div>
-            {% endif %}
-            <div class="roommate-card-body">
-              <h3>{{ roommate.display_name }}</h3>
-              <p class="roommate-location">{{ roommate.user.preference.location }}</p>
-              <p class="roommate-budget">{{ roommate.user.preference.get_budget_range_display }} / month</p>
-              <p class="roommate-bio">{{ roommate.bio|default:"This roommate has not added an introduction yet." }}</p>
-              <div class="preference-chips" aria-label="Home preferences">
-                <p class="preference-chip">{{ roommate.user.preference.get_sleep_preference_display }}</p>
-                <p class="preference-chip">{{ roommate.user.preference.get_pets_preference_display }}</p>
-                <p class="preference-chip">{{ roommate.user.preference.get_party_preference_display }}</p>
-              </div>
-              <a class="roommate-profile-link" href="{% url 'roommate-detail' roommate.user_id %}">View profile</a>
-            </div>
-          </article>
+          {% include "profiles/_roommate_card.html" with roommate=roommate is_suggestion=False %}
         {% endfor %}
       </div>
     {% else %}
@@ -109,4 +114,36 @@
     {% endif %}
   </section>
 </main>
+<script>
+  (() => {
+    const details = document.getElementById("suggested-roommates");
+    const content = document.getElementById("suggested-roommates-content");
+    if (!details || !content) return;
+
+    details.addEventListener("toggle", async () => {
+      if (!details.open || details.dataset.loaded === "true" || details.dataset.loading === "true") return;
+
+      details.dataset.loading = "true";
+      content.setAttribute("aria-busy", "true");
+      content.textContent = "Loading suggested roommates...";
+      try {
+        const response = await fetch(details.dataset.suggestionsUrl, {
+          cache: "no-store",
+          headers: {"X-Requested-With": "XMLHttpRequest"},
+        });
+        if (!response.ok || response.redirected) {
+          throw new Error("Suggestions could not be loaded.");
+        }
+        content.innerHTML = await response.text();
+        details.dataset.loaded = "true";
+      } catch {
+        content.textContent = "Suggestions could not be loaded. Close and reopen this section to try again.";
+        content.setAttribute("role", "alert");
+      } finally {
+        details.dataset.loading = "false";
+        content.removeAttribute("aria-busy");
+      }
+    });
+  })();
+</script>
 {% endblock %}

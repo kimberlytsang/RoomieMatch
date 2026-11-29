@@ -43,10 +43,42 @@ def _selected_filters(request):
     }
 
 
+def _suggested_roommates_context(user):
+    """Return recommendation data, or the existing incomplete-profile state."""
+    suggested_roommates = []
+    no_comparable_preferences = False
+    has_eligible_candidates = False
+    try:
+        (
+            suggested_roommates,
+            no_comparable_preferences,
+            has_eligible_candidates,
+        ) = services.get_suggested_roommates(user)
+    except services.IncompleteRoommateProfile:
+        suggestions_message = (
+            "Complete your roommate profile and preferences to get suggestions."
+        )
+    else:
+        suggestions_message = ""
+    return {
+        "suggested_roommates": suggested_roommates,
+        "suggestions_message": suggestions_message,
+        "no_comparable_preferences": no_comparable_preferences,
+        "has_eligible_candidates": has_eligible_candidates,
+    }
+
+
 @login_required(login_url="login-page")
 def roommate_list(request):
     """US-07 / US-12: show browseable roommates and apply selected filters."""
     selected_filters = _selected_filters(request)
+    if request.GET.get("suggestions_fragment") == "1":
+        return render(
+            request,
+            "profiles/_suggested_roommates.html",
+            _suggested_roommates_context(request.user),
+        )
+    suggestions_expanded = request.GET.get("show_suggestions") == "1"
     roommates = services.list_available_roommates(
         request.user,
         location_id=selected_filters["location"],
@@ -56,28 +88,32 @@ def roommate_list(request):
         party_preference=selected_filters["parties"],
         name=selected_filters["name"],
     )
+    context = {
+        "roommates": roommates,
+        "locations": Location.objects.order_by("city", "state"),
+        "budget_ranges": BudgetRange.choices,
+        "pets_preferences": PROFILE_PETS_CHOICES,
+        "sleep_preferences": SleepPreference.choices,
+        "party_preferences": PartyPreference.choices,
+        "selected_filters": selected_filters,
+        "suggestions_expanded": suggestions_expanded,
+        "filters_active": any(
+            (
+                selected_filters["location"],
+                selected_filters["budget"],
+                selected_filters["pets"],
+                selected_filters["sleep"],
+                selected_filters["parties"],
+                selected_filters["name"].strip(),
+            )
+        ),
+    }
+    if suggestions_expanded:
+        context.update(_suggested_roommates_context(request.user))
     return render(
         request,
         "profiles/roommate_list.html",
-        {
-            "roommates": roommates,
-            "locations": Location.objects.order_by("city", "state"),
-            "budget_ranges": BudgetRange.choices,
-            "pets_preferences": PROFILE_PETS_CHOICES,
-            "sleep_preferences": SleepPreference.choices,
-            "party_preferences": PartyPreference.choices,
-            "selected_filters": selected_filters,
-            "filters_active": any(
-                (
-                    selected_filters["location"],
-                    selected_filters["budget"],
-                    selected_filters["pets"],
-                    selected_filters["sleep"],
-                    selected_filters["parties"],
-                    selected_filters["name"].strip(),
-                )
-            ),
-        },
+        context,
     )
 
 
