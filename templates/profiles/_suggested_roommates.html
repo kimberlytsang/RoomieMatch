@@ -1,0 +1,17 @@
+{% if suggested_roommates %}
+  <div class="roommates-section-heading">
+    <h2 id="suggested-results-title">Recommended matches</h2>
+    <p>Top {{ suggested_roommates|length }} matches, ranked by compatibility</p>
+  </div>
+  <div class="roommate-grid">
+    {% for roommate in suggested_roommates %}
+      {% include "profiles/_roommate_card.html" with roommate=roommate is_suggestion=True %}
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="empty-roommates" aria-labelledby="empty-suggested-title">
+    <h2 id="empty-suggested-title">{% if suggestions_message %}Profile incomplete{% elif no_comparable_preferences %}No comparable preferences{% else %}No suggestions available{% endif %}</h2>
+    <p>{% if suggestions_message %}{{ suggestions_message }}{% elif no_comparable_preferences %}There are no meaningful preference categories to compare right now.{% elif has_eligible_candidates %}No eligible roommates have a positive compatibility score right now. Try again after preferences are updated.{% else %}There are no other eligible roommate profiles to recommend right now. Please check back later.{% endif %}</p>
+    {% if suggestions_message %}<a class="button-primary" href="{% url 'create-profile' %}">Complete your profile</a>{% endif %}
+  </section>
+{% endif %}

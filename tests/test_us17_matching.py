@@ -1,8 +1,11 @@
 """US-17 tests for rule-based roommate recommendations."""
 
+from io import BytesIO
+
 import pytest
 from django.test import Client
 from django.urls import reverse
+from PIL import Image
 
 from accounts.models import Role, User
 from profiles.matching import compatibility_percentage
@@ -62,7 +65,7 @@ def create_roommate(
 
 
 def suggested(client):
-    return client.get(reverse("roommate-list"), {"mode": "suggested"})
+    return client.get(reverse("roommate-list"), {"suggestions_fragment": "1"})
 
 
 def test_fully_matching_preferences_score_one_hundred_percent(db, locations):
@@ -267,9 +270,25 @@ def test_suggestions_exclude_profiles_hidden_from_roommate_search(client, locati
     assert response.status_code == 200
     assert b"Visible" in response.content
     assert b"Hidden" not in response.content
-    assert [profile.user_id for profile in response.context["roommates"]] == [
+    assert [profile.user_id for profile in response.context["suggested_roommates"]] == [
         visible.user_id
     ]
+
+
+def test_suggested_cards_keep_profile_photo_and_profile_link(client, locations):
+    viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
+    candidate = create_roommate("candidate@example.com", "Candidate", locations["manhattan"])
+    photo = BytesIO()
+    Image.new("RGB", (1, 1), color="navy").save(photo, format="JPEG")
+    Profile.objects.filter(user=candidate).update(profile_picture=photo.getvalue())
+    client.force_login(viewer)
+
+    response = suggested(client)
+
+    photo_url = reverse("profile-photo", args=[candidate.pk])
+    profile_url = reverse("roommate-detail", args=[candidate.pk])
+    assert f'src="{photo_url}"'.encode() in response.content
+    assert f'href="{profile_url}"'.encode() in response.content
 
 
 def test_suggestions_are_sorted_by_score_and_limited_to_five(client, locations):
@@ -302,7 +321,7 @@ def test_suggestions_are_sorted_by_score_and_limited_to_five(client, locations):
     response = suggested(client)
 
     assert response.status_code == 200
-    rendered = response.context["roommates"]
+    rendered = response.context["suggested_roommates"]
     assert len(rendered) == 5
     scores = [profile.compatibility_percentage for profile in rendered]
     assert scores == sorted(scores, reverse=True)
@@ -329,7 +348,7 @@ def test_suggestions_use_user_id_to_break_identical_score_and_name_ties(
     response = suggested(client)
 
     assert response.status_code == 200
-    rendered = response.context["roommates"]
+    rendered = response.context["suggested_roommates"]
     assert len(rendered) == 5
     assert [str(profile.user_id) for profile in rendered] == expected_user_ids
     assert len({profile.compatibility_percentage for profile in rendered}) == 1
@@ -354,24 +373,62 @@ def test_suggestions_use_updated_preferences_on_next_request(client, locations):
 def test_suggestions_require_authentication(client):
     response = suggested(client)
     assert response.status_code == 302
-    assert response.url == "/login/?next=/roommates/%3Fmode%3Dsuggested"
+    assert response.url == "/login/?next=/roommates/%3Fsuggestions_fragment%3D1"
 
 
-def test_user_can_return_to_regular_search_without_compatibility_scores(
-    client, locations
+def test_suggested_section_is_collapsed_and_search_filters_remain_available(
+    client, locations, monkeypatch
 ):
     viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
     create_roommate("candidate@example.com", "Candidate", locations["manhattan"])
     client.force_login(viewer)
 
-    suggestions_response = suggested(client)
-    regular_response = client.get(reverse("roommate-list"))
+    def unexpected_recommendation_calculation(*args, **kwargs):
+        pytest.fail("Collapsed suggestions should not be calculated.")
 
-    assert b"100% compatible" in suggestions_response.content
-    assert b"Back to search results" in suggestions_response.content
-    assert b'class="roommate-filters"' not in suggestions_response.content
-    assert regular_response.status_code == 200
-    assert b'class="roommate-filters"' in regular_response.content
-    assert b"Candidate" in regular_response.content
-    assert b"Suggested Roommates" in regular_response.content
-    assert b"% compatible" not in regular_response.content
+    monkeypatch.setattr(
+        "profiles.page_views.services.get_suggested_roommates",
+        unexpected_recommendation_calculation,
+    )
+    response = client.get(reverse("roommate-list"), {"name": "Candidate"})
+
+    assert response.status_code == 200
+    assert b'class="roommate-filters"' in response.content
+    assert b'id="suggested-roommates"' in response.content
+    assert b'<summary class="roommate-suggestions-toggle"' in response.content
+    assert b'data-loaded="false"' in response.content
+    assert b" open>" not in response.content
+    assert b"Candidate" in response.content
+    assert b"% compatible" not in response.content
+
+
+def test_expanded_suggestions_keep_search_results_and_filters_visible(client, locations):
+    viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
+    create_roommate("candidate@example.com", "Candidate", locations["manhattan"])
+    client.force_login(viewer)
+
+    response = client.get(reverse("roommate-list"), {"show_suggestions": "1"})
+
+    assert response.status_code == 200
+    assert b'class="roommate-filters"' in response.content
+    assert b'class="roommate-suggestions-details"' in response.content
+    assert b'data-loaded="true"' in response.content
+    assert response.context["suggestions_expanded"] is True
+    assert b"Candidate" in response.content
+    assert b"100% compatible" in response.content
+
+
+def test_suggestions_are_independent_of_regular_search_filters(client, locations):
+    viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
+    create_roommate("alice@example.com", "Alice", locations["manhattan"])
+    create_roommate("bob@example.com", "Bob", locations["manhattan"])
+    client.force_login(viewer)
+
+    filtered_search = client.get(reverse("roommate-list"), {"name": "Alice"})
+    recommendations = suggested(client)
+
+    assert b"Alice" in filtered_search.content
+    assert b"Bob" not in filtered_search.content
+    assert b"Alice" in recommendations.content
+    assert b"Bob" in recommendations.content
+    assert len(recommendations.context["suggested_roommates"]) == 2

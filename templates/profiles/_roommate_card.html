@@ -1,0 +1,22 @@
+<article class="roommate-card{% if is_suggestion %} roommate-card-suggestion{% endif %}">
+  {% if roommate.profile_picture %}
+    <img class="roommate-avatar roommate-avatar-image" src="{% url 'profile-photo' roommate.user_id %}" alt="{{ roommate.display_name }}'s profile photo">
+  {% else %}
+    <div class="roommate-avatar" aria-hidden="true">{{ roommate.display_name|first|upper }}</div>
+  {% endif %}
+  <div class="roommate-card-body">
+    <h3>{{ roommate.display_name }}</h3>
+    <p class="roommate-location">{{ roommate.user.preference.location }}</p>
+    <p class="roommate-budget">{{ roommate.user.preference.get_budget_range_display }} / month</p>
+    <p class="roommate-bio">{{ roommate.bio|default:"This roommate has not added an introduction yet." }}</p>
+    <div class="preference-chips" aria-label="Home preferences">
+      <p class="preference-chip">{{ roommate.user.preference.get_sleep_preference_display }}</p>
+      <p class="preference-chip">{{ roommate.user.preference.get_pets_preference_display }}</p>
+      <p class="preference-chip">{{ roommate.user.preference.get_party_preference_display }}</p>
+    </div>
+    {% if is_suggestion %}
+      <p class="compatibility-score{% if roommate.compatibility_percentage >= 80 %} compatibility-score-high{% elif roommate.compatibility_percentage >= 50 %} compatibility-score-medium{% else %} compatibility-score-low{% endif %}">{{ roommate.compatibility_percentage }}% compatible</p>
+    {% endif %}
+    <a class="roommate-profile-link" href="{% url 'roommate-detail' roommate.user_id %}">View profile</a>
+  </div>
+</article>
