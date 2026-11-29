@@ -255,6 +255,23 @@ def test_suggestions_exclude_viewer_deleted_profiles_and_admin_accounts(
     assert b"Admin" not in response.content
 
 
+def test_suggestions_exclude_profiles_hidden_from_roommate_search(client, locations):
+    viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
+    visible = create_roommate("visible@example.com", "Visible", locations["manhattan"])
+    hidden = create_roommate("hidden@example.com", "Hidden", locations["manhattan"])
+    Profile.objects.filter(user=hidden).update(show_in_roommate_search=False)
+    client.force_login(viewer)
+
+    response = suggested(client)
+
+    assert response.status_code == 200
+    assert b"Visible" in response.content
+    assert b"Hidden" not in response.content
+    assert [profile.user_id for profile in response.context["roommates"]] == [
+        visible.user_id
+    ]
+
+
 def test_suggestions_are_sorted_by_score_and_limited_to_five(client, locations):
     viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
     create_roommate("match@example.com", "A Full Match", locations["manhattan"])
