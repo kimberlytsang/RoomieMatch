@@ -329,6 +329,23 @@ body:has(.roommate-page) .account-menu-panel button:hover, body:has(.roommate-pa
 .roommate-heading { max-width: 610px; margin-bottom: 38px; }
 .roommate-heading h1, .roommate-detail-card h1 { margin-bottom: 10px; font-size: clamp(38px, 5vw, 58px); font-weight: 700; line-height: 1; }
 .roommate-heading > p:last-child { margin-bottom: 0; color: #806d66; font-size: 14px; }
+.compatibility-score { margin: 0 0 12px; font-size: 13px; font-weight: 700; }
+.compatibility-score-high { color: #287044; }
+.compatibility-score-medium { color: #946200; }
+.compatibility-score-low { color: #a3332d; }
+.roommate-card-suggestion .compatibility-score { margin-top: auto; }
+.roommate-card-suggestion .roommate-profile-link { margin-top: 0; }
+.roommate-suggestions { margin-bottom: 26px; }
+.roommate-suggestions-details { overflow: hidden; border: 1px solid #ffcabb; border-radius: 8px; background: var(--paper); box-shadow: 0 8px 20px rgba(9, 10, 20, .1); }
+.roommate-suggestions-toggle { display: flex; justify-content: space-between; align-items: center; padding: 17px 20px; color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; list-style: none; }
+.roommate-suggestions-toggle::-webkit-details-marker { display: none; }
+.roommate-suggestions-toggle::after { width: 9px; height: 9px; margin: -5px 3px 0 12px; border-right: 2px solid var(--coral); border-bottom: 2px solid var(--coral); content: ""; transform: rotate(45deg); transition: transform .18s ease; }
+.roommate-suggestions-details[open] > .roommate-suggestions-toggle::after { margin-top: 5px; transform: rotate(225deg); }
+.roommate-suggestions-toggle:hover { color: var(--coral-hover); }
+.roommate-suggestions-toggle:focus-visible { outline: 2px solid var(--coral-hover); outline-offset: -3px; }
+.roommate-suggestions-content { padding: 0 20px 20px; }
+.roommate-suggestions-content > .roommates-section-heading { padding-top: 5px; }
+.roommate-suggestions-content > p { margin: 0; color: #806d66; font-size: 13px; }
 .roommate-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 14px 16px; margin-bottom: 26px; padding: 20px; border: 1px solid #ffcabb; border-radius: 8px; background: var(--paper); box-shadow: 0 8px 20px rgba(9, 10, 20, .1); }
 .roommate-filters > .filter-field:first-child { grid-column: 1 / -1; }
 .filter-field { min-width: 0; }
