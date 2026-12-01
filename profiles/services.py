@@ -9,8 +9,6 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from accounts.models import Role
-
 from .models import (
     BudgetRange,
     Location,
@@ -101,12 +99,7 @@ def get_suggested_roommates(viewer, *, limit=5):
     ):
         raise IncompleteRoommateProfile
 
-    candidates = (
-        Profile.objects.select_related("user__preference__location")
-        .filter(user__role=Role.SEEKER, user__preference__isnull=False)
-        .filter(show_in_roommate_search=True)
-        .exclude(user=viewer)
-    )
+    candidates = list_available_roommates(viewer)
     recommendations = []
     complete_candidate_count = 0
     comparable_candidate_count = 0

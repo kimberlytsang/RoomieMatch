@@ -234,14 +234,14 @@ def test_positive_compatibility_scores_use_color_bands(client, locations):
     )
 
 
-def test_suggestions_exclude_viewer_deleted_profiles_and_admin_accounts(
+def test_suggestions_exclude_viewer_and_deleted_profiles_but_include_admins(
     client, locations
 ):
     viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
     create_roommate("candidate@example.com", "Eligible", locations["manhattan"])
     deleted = create_roommate("deleted@example.com", "Deleted", locations["manhattan"])
     deleted.profile.delete()
-    create_roommate(
+    admin = create_roommate(
         "admin@example.com",
         "Admin",
         locations["manhattan"],
@@ -255,7 +255,10 @@ def test_suggestions_exclude_viewer_deleted_profiles_and_admin_accounts(
     assert b"Eligible" in response.content
     assert b"Viewer" not in response.content
     assert b"Deleted" not in response.content
-    assert b"Admin" not in response.content
+    assert b"Admin" in response.content
+    assert admin.user_id in [
+        profile.user_id for profile in response.context["suggested_roommates"]
+    ]
 
 
 def test_suggestions_exclude_profiles_hidden_from_roommate_search(client, locations):
