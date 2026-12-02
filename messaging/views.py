@@ -4,7 +4,6 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import dateformat, timezone
 from django.views.decorators.http import require_GET, require_POST
-from django.db.models import Max
 
 from config.api import authenticated_only, error
 
@@ -111,16 +110,4 @@ def remove_message(request, conversation_id, message_id):
         message.hidden_for.add(request.user)
     else:
         return error(400, "Invalid action.")
-    return JsonResponse({"ok": True})
-
-
-@require_POST
-@authenticated_only
-def remove_conversation(request, conversation_id):
-    try:
-        conversation = services.get_conversation_for_user(request.user, conversation_id)
-    except Conversation.DoesNotExist:
-        return error(404, "Conversation unavailable.")
-    latest = conversation.messages.aggregate(last=Max("message_id"))["last"] or 0
-    ConversationVisibility.objects.update_or_create(conversation=conversation, user=request.user, defaults={"hidden_through_id": latest, "is_pinned": False})
     return JsonResponse({"ok": True})

@@ -294,7 +294,7 @@ def test_suggested_cards_keep_profile_photo_and_profile_link(client, locations):
     assert f'href="{profile_url}"'.encode() in response.content
 
 
-def test_suggestions_are_sorted_by_score_and_limited_to_five(client, locations):
+def test_suggestions_are_sorted_by_score_and_limited_to_three(client, locations):
     viewer = create_roommate("viewer@example.com", "Viewer", locations["manhattan"])
     create_roommate("match@example.com", "A Full Match", locations["manhattan"])
     create_roommate(
@@ -325,12 +325,13 @@ def test_suggestions_are_sorted_by_score_and_limited_to_five(client, locations):
 
     assert response.status_code == 200
     rendered = response.context["suggested_roommates"]
-    assert len(rendered) == 5
+    assert len(rendered) == 3
     scores = [profile.compatibility_percentage for profile in rendered]
     assert scores == sorted(scores, reverse=True)
     assert [profile.display_name for profile in rendered][0] == "A Full Match"
     assert "C Low Match" not in [profile.display_name for profile in rendered]
     assert b"100% compatible" in response.content
+    assert b"Top 3 matches" in response.content
 
 
 def test_suggestions_use_user_id_to_break_identical_score_and_name_ties(
@@ -345,14 +346,14 @@ def test_suggestions_use_user_id_to_break_identical_score_and_name_ties(
         )
         for index in range(7)
     ]
-    expected_user_ids = sorted(str(user.user_id) for user in candidates)[:5]
+    expected_user_ids = sorted(str(user.user_id) for user in candidates)[:3]
     client.force_login(viewer)
 
     response = suggested(client)
 
     assert response.status_code == 200
     rendered = response.context["suggested_roommates"]
-    assert len(rendered) == 5
+    assert len(rendered) == 3
     assert [str(profile.user_id) for profile in rendered] == expected_user_ids
     assert len({profile.compatibility_percentage for profile in rendered}) == 1
 

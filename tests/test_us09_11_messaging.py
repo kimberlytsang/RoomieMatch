@@ -179,24 +179,6 @@ def test_empty_reply_shows_message_prompt_and_is_not_saved(client, users):
     assert Message.objects.filter(conversation=conversation).count() == 1
 
 
-def test_hide_conversation_shows_styled_confirmation_prompt(client, users):
-    conversation, _ = messaging_services.send_message(
-        users["alex"], users["maya"], "Hi Maya!"
-    )
-    client.force_login(users["alex"])
-
-    response = client.get(f"/conversations/{conversation.conversation_id}/")
-
-    assert response.status_code == 200
-    assert (
-        b"Hide this conversation for yourself? The other person will still see the "
-        b"conversation. The chat will reappear when a new message is sent."
-        in response.content
-    )
-    assert b'data-confirm-hide-yes>Yes</button>' in response.content
-    assert b'data-confirm-hide-no>No</button>' in response.content
-
-
 def test_no_conversations_shows_empty_state(client, users):
     client.force_login(users["alex"])
 
@@ -363,81 +345,23 @@ def test_delete_message_is_private_and_only_sender_can_unsend(client, users):
     assert not Message.objects.filter(pk=message.pk).exists()
 
 
-def test_delete_chat_is_private_and_new_message_brings_it_back(client, users):
-    conversation, old_message = messaging_services.send_message(users["alex"], users["maya"], "Old message")
-    client.force_login(users["alex"])
-    url = f"/api/conversations/{conversation.conversation_id}/delete"
-    assert client.post(url).status_code == 200
-    assert conversation not in messaging_services.visible_conversations(users["alex"])
-    assert conversation in messaging_services.visible_conversations(users["maya"])
-    messaging_services.send_message(users["maya"], users["alex"], "New message")
-    assert conversation in messaging_services.visible_conversations(users["alex"])
-    assert not messaging_services.visible_messages(conversation, users["alex"]).filter(pk=old_message.pk).exists()
-
-
-def test_hidden_conversations_page_shows_empty_state_and_link(client, users):
-    client.force_login(users["alex"])
-
-    response = client.get("/conversations/hidden/")
-
-    assert response.status_code == 200
-    assert b'<p class="chat-feature-hint">You have no hidden chats.</p>' in response.content
-    assert b'href="/conversations/"' in response.content
-
-
-def test_hidden_conversation_can_be_confirmed_and_unhidden(client, users):
-    conversation, _ = messaging_services.send_message(
-        users["alex"], users["maya"], "Previous message"
+def test_conversations_cannot_be_hidden(client, users):
+    conversation, message = messaging_services.send_message(
+        users["alex"], users["maya"], "Still visible"
     )
     client.force_login(users["alex"])
-    client.post(f"/api/conversations/{conversation.pk}/delete")
 
+    detail = client.get(f"/conversations/{conversation.pk}/")
     hidden_page = client.get("/conversations/hidden/")
+    hide_action = client.post(f"/api/conversations/{conversation.pk}/delete")
 
-    assert hidden_page.status_code == 200
-    assert b"Hidden Chats" in client.get(
-        f"/conversations/{conversation.pk}/"
-    ).content
-    assert b"Maya" in hidden_page.content
-    assert b"Previous message" in hidden_page.content
-    assert b"Are you sure you want to unhide this conversation?" in hidden_page.content
-    assert b">Yes</button>" in hidden_page.content
-    assert b">No</button>" in hidden_page.content
-
-    unhide_response = client.post(f"/conversations/{conversation.pk}/unhide/")
-
-    assert unhide_response.status_code == 302
-    assert unhide_response.url == "/conversations/hidden/"
+    assert detail.status_code == 200
+    assert b"Hide conversation" not in detail.content
+    assert b"Hidden Chats" not in detail.content
+    assert hidden_page.status_code == 404
+    assert hide_action.status_code == 404
+    assert message in messaging_services.visible_messages(conversation, users["alex"])
     assert conversation in messaging_services.visible_conversations(users["alex"])
-    assert b"You have no hidden chats" in client.get("/conversations/hidden/").content
-    assert b"Previous message" in client.get(f"/conversations/{conversation.pk}/").content
-
-
-def test_new_message_removes_conversation_from_hidden_list(client, users):
-    conversation, _ = messaging_services.send_message(
-        users["alex"], users["maya"], "Previous message"
-    )
-    client.force_login(users["alex"])
-    client.post(f"/api/conversations/{conversation.pk}/delete")
-    messaging_services.send_message(users["maya"], users["alex"], "New message")
-
-    response = client.get("/conversations/hidden/")
-
-    assert b"You have no hidden chats" in response.content
-    assert conversation in messaging_services.visible_conversations(users["alex"])
-
-
-def test_non_participant_cannot_unhide_conversation(client, users):
-    conversation, _ = messaging_services.send_message(
-        users["alex"], users["maya"], "Private message"
-    )
-    client.force_login(users["alex"])
-    client.post(f"/api/conversations/{conversation.pk}/delete")
-    client.force_login(users["sam"])
-
-    response = client.post(f"/conversations/{conversation.pk}/unhide/")
-
-    assert response.status_code == 404
 
 
 def test_pinning_is_private_and_sorts_conversations_first(client, users):

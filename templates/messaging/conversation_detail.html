@@ -8,7 +8,6 @@
     <aside class="chat-sidebar">
       <div class="chat-sidebar-heading">
         <h1>Chats</h1>
-        <a class="chat-remove-button" href="{% url 'hidden-conversations' %}">Hidden Chats</a>
       </div>
       <p class="chat-feature-hint">Pin a chat to keep it at the top. Right-click or long-press a message for options.</p>
       <nav
@@ -46,7 +45,6 @@
           <a href="{% url 'roommate-detail' other_user.user_id %}">View profile</a>
         </div>
         <button type="button" class="chat-pin-button{% if is_pinned %} is-pinned{% endif %}" data-pin-chat="{% url 'conversation-pin' conversation.conversation_id %}" aria-pressed="{% if is_pinned %}true{% else %}false{% endif %}" aria-label="{% if is_pinned %}Unpin chat{% else %}Pin chat{% endif %}" title="{% if is_pinned %}Unpin chat{% else %}Pin chat{% endif %}">📌</button>
-        <button type="button" class="chat-remove-button" data-delete-chat="{% url 'conversation-delete' conversation.conversation_id %}">Hide conversation</button>
       </header>
 
       <div
@@ -80,16 +78,6 @@
     </section>
   </section>
 </main>
-
-<dialog class="message-error-modal" id="hide-conversation-confirmation" aria-labelledby="hide-conversation-confirmation-title">
-  <div>
-    <p id="hide-conversation-confirmation-title">Hide this conversation for yourself? The other person will still see the conversation. The chat will reappear when a new message is sent.</p>
-    <div class="chat-confirmation-actions">
-      <button class="button-primary" type="button" data-confirm-hide-yes>Yes</button>
-      <button class="my-profile-secondary" type="button" data-confirm-hide-no>No</button>
-    </div>
-  </div>
-</dialog>
 
 {% if message_error %}
   <dialog class="message-error-modal" id="message-error-modal" aria-labelledby="message-error-title">
@@ -152,29 +140,6 @@
     const response = await fetch(url, { method: "POST", headers: { "X-CSRFToken": csrfToken() }, body });
     if (!response.ok) throw new Error("Request failed");
   }
-
-  const hideConversationButton = document.querySelector("[data-delete-chat]");
-  const hideConversationDialog = document.getElementById("hide-conversation-confirmation");
-  hideConversationButton.addEventListener("click", () => hideConversationDialog.showModal());
-
-  document.querySelector("[data-confirm-hide-no]").addEventListener("click", () => {
-    hideConversationDialog.close();
-  });
-
-  const confirmHideConversationButton = document.querySelector("[data-confirm-hide-yes]");
-  confirmHideConversationButton.addEventListener("click", async () => {
-    confirmHideConversationButton.disabled = true;
-    try {
-      await postAction(hideConversationButton.dataset.deleteChat, "delete");
-      try { sessionStorage.removeItem(draftKey); } catch (_) { /* Storage may be unavailable. */ }
-      window.location.href = "{% url 'conversation-list' %}";
-    } catch (_) {
-      hideConversationDialog.close();
-      window.alert("Could not hide conversation. Please try again.");
-    } finally {
-      confirmHideConversationButton.disabled = false;
-    }
-  });
 
   let refreshChatList = async () => {};
   document.querySelector("[data-pin-chat]").addEventListener("click", async (event) => {

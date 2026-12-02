@@ -81,7 +81,7 @@ def _has_complete_matching_data(profile, preference):
     )
 
 
-def get_suggested_roommates(viewer, *, limit=5):
+def get_suggested_roommates(viewer, *, limit=3):
     """Return up to ``limit`` eligible profiles with their compatibility scores.
 
     The viewer must have a complete profile and preference record. Ineligible
