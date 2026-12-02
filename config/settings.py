@@ -34,6 +34,7 @@ INSTALLED_APPS = [
 # authentication, and CSRF protection (state-changing requests need a token).
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -89,6 +90,8 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # behind an AWS load balancer
 SECURE_SSL_REDIRECT = not DEBUG
+# Lightsail's internal HTTP health probe reads only this public static file.
+SECURE_REDIRECT_EXEMPT = [r"^static/css/site\.css$"]
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000

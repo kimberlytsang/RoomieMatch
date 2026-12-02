@@ -135,6 +135,37 @@ Set in `.env` (see `.env.example`):
 | `ALLOWED_HOSTS` | Comma-separated host names. |
 | `DATABASE_URL` | PostgreSQL connection string. |
 
+## Deployment
+
+RoomieMatch is deployed on AWS Lightsail using Docker, Gunicorn, WhiteNoise, and PostgreSQL.
+
+**Live Demo:** [RoomieMatch](https://roomiematch-web.03yzex83w4hde.us-east-2.cs.amazonlightsail.com/)
+
+### Run with Docker
+
+Configure `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, and `DATABASE_URL` in `.env`
+using unquoted `KEY=value` entries. For PostgreSQL on your Mac, use
+`host.docker.internal` instead of `localhost` and the database's actual port.
+
+```bash
+docker build --platform linux/amd64 -t roomiematch .
+docker run --platform linux/amd64 --env-file .env -p 127.0.0.1:8000:8000 roomiematch
+```
+
+Startup runs migrations, initializes locations, collects static files, and starts Gunicorn.
+This local command exposes HTTP only; testing with `DEBUG=False` also requires local HTTPS.
+On Lightsail, use `DEBUG=False`, the service hostname in `ALLOWED_HOSTS`, and the private
+PostgreSQL URL with `sslmode=require`. Lightsail provides the HTTPS endpoint.
+Keep `.env` out of Git and the image; configure AWS runtime variables in Lightsail.
+
+Sources: [Docker Community's Python image](https://hub.docker.com/_/python)
+([MIT build files](https://github.com/docker-library/python/blob/master/LICENSE)),
+[Gunicorn — Benoît Chesneau and contributors](https://github.com/benoitc/gunicorn) (MIT),
+[WhiteNoise — David Evans and contributors](https://whitenoise.readthedocs.io/en/stable/django.html) (MIT),
+and [Django — Django Software Foundation](https://docs.djangoproject.com/en/5.2/howto/deployment/) (BSD-3-Clause).
+Components are unmodified; retain their bundled copyright and license notices,
+including the Python and Debian notices in the base image.
+
 ## Troubleshooting
 
 - **`permission denied to create extension "citext"`**: the database user needs superuser rights (or ownership of a database where citext is allowed). Use the SQL in step 2 of the setup (or the Docker option).
