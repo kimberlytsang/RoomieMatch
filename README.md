@@ -3,8 +3,11 @@
 A roommate-discovery web app: students create a profile and housing preferences, search and filter other profiles, and message potential roommates.
 
 CS-GY 6063, Section I2, Group "Software Engineering I I2 - 2". Instructor: Raz Saremi.
+Group Members: Joyce Fu, Kimberly Tsang, John Yun, Duanxi Zhou
 
 **Stack (from the Sprint 2 design):** Python, Django (HTML templates + JSON endpoints), PostgreSQL. Runs on localhost; AWS is optional for Sprint 3.
+
+## RoomieMatch is currently being run on AWS Lightsail. This is the deployment link: https://roomiematch-web.03yzex83w4hde.us-east-2.cs.amazonlightsail.com/  
 
 ## Run it locally
 
