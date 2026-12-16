@@ -9,6 +9,8 @@ Group Members: Joyce Fu, Kimberly Tsang, John Yun, Duanxi Zhou
 
 ## RoomieMatch is currently being run on AWS Lightsail. This is the deployment link: https://roomiematch-web.03yzex83w4hde.us-east-2.cs.amazonlightsail.com/  
 
+Current Tag Release for live server: https://github.com/kimberlytsang/RoomieMatch/releases/tag/v1.0 
+
 ## Run it locally
 
 You need Python 3.12+, Git, and PostgreSQL 14+ installed on your computer (the default setup).
