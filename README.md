@@ -6,7 +6,7 @@ CS-GY 6063, Section I2, Group "Software Engineering I I2 - 2". Instructor: Raz S
 Group Members: Joyce Fu, Kimberly Tsang, John Yun, Duanxi Zhou
 AI-Use Disclosure: ChatGPT (OpenAI, GPT-6), Claude
 
-**Stack (from the Sprint 2 design):** Python, Django (HTML templates + JSON endpoints), PostgreSQL. Runs on localhost; AWS is optional for Sprint 3.
+**Stack (from the Sprint 2 design):** Python, Django (HTML templates + JSON endpoints), PostgreSQL.
 
 ## RoomieMatch is currently being run on AWS Lightsail. This is the deployment link: https://roomiematch-web.03yzex83w4hde.us-east-2.cs.amazonlightsail.com/  
 
@@ -21,8 +21,8 @@ You need Python 3.12+, Git, and PostgreSQL 14+ installed on your computer (the d
 **1. Get the code and install dependencies**
 
 ```bash
-git clone <repository-url>
-cd roomiematch
+git clone https://github.com/kimberlytsang/RoomieMatch.git
+cd RoomieMatch
 python -m venv .venv
 ```
 
